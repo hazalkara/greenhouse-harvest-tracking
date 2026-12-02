@@ -3,9 +3,9 @@
 Sera içi ve dışı çevresel verileri kablosuz sensör modülleriyle toplayan, üretim kayıtlarıyla birleştirip makine öğrenmesiyle **hasat dönemini tahmin eden** uçtan uca bir sistem. Proje, **TÜBİTAK 1812 BiGG Yatırım** programı kapsamında Kalyos Yapay Zeka Sistemleri A.Ş. bünyesinde geliştirilmiştir (proje yürütücüsü: Hazal Kara).
 
 <p align="center">
-  <img src="docs/images/sera_sensor_mobil.jpg" width="32%" alt="Sera içi sensör modülü ve mobil uygulama">
-  <img src="docs/images/ec_metre.jpg" width="32%" alt="EC/TDS ölçüm modülü">
-  <img src="docs/images/anemometre.jpg" width="32%" alt="Anemometre modülü">
+  <img src="docs/img/sera_sensor_mobil.jpg" width="32%" alt="Sera içi sensör modülü ve mobil uygulama">
+  <img src="docs/img/ec_metre.jpg" width="32%" alt="EC/TDS ölçüm modülü">
+  <img src="docs/img/anemometre.jpg" width="32%" alt="Anemometre modülü">
 </p>
 <p align="center"><sub>Sahada çalışan prototipler: sera içi sensör modülü ve mobil uygulama · EC/TDS metre · anemometre</sub></p>
 
@@ -21,7 +21,7 @@ Sera içi ve dışı çevresel verileri kablosuz sensör modülleriyle toplayan,
 ## Sistem mimarisi
 
 <p align="center">
-  <img src="docs/images/sistem_akisi.png" width="100%" alt="Genel sistem akışı">
+  <img src="docs/img/sistem_akisi.png" width="100%" alt="Genel sistem akışı">
 </p>
 
 Sahadaki sensör modülleri ölçümlerini ESP-NOW ile ana alıcıya iletir; alıcı verileri sıralayıp JSON paketleri hâlinde Firebase bulut veritabanına gönderir. Üretici, mobil uygulama üzerinden sensör verilerini anlık izler ve üretim kayıtlarını (gübreleme, sulama, ilaçlama vb.) girer. Bu kayıtlar hava durumu verileriyle birleştirilerek hasat tahmin modelinin eğitiminde kullanılır; modelin tahmini yine mobil uygulamada gösterilir.
@@ -40,7 +40,7 @@ Sahadaki sensör modülleri ölçümlerini ESP-NOW ile ana alıcıya iletir; al�
 - **Enerji:** Ölçüm sonrası **derin uyku**, RTC ile periyodik uyanma: tüketim ~160 mA'den ~10 µA'e iner.
 
 <p align="center">
-  <img src="docs/images/prototip_montaj.jpg" width="40%" alt="Anemometre ve sensör kutularının montajı">
+  <img src="docs/img/prototip_montaj.jpg" width="40%" alt="Anemometre ve sensör kutularının montajı">
 </p>
 
 ## Haberleşme
@@ -51,18 +51,38 @@ Sahadaki sensör modülleri ölçümlerini ESP-NOW ile ana alıcıya iletir; al�
 - **Menzil:** u.FL → SMA adaptör ve 3 dBi dipol antenle açık alanda **500–700 m**.
 - İlk prototipte kullanılan ThingSpeak IoT platformu, özel sunucu altyapısına geçilince devreden çıkarıldı.
 
-## Sunucu, mobil ve masaüstü uygulama
+## Mobil uygulama
+
+Üretici, sahadaki sensörleri anlık izler, üretim kayıtlarını girer ve sezon bazında hasat tahminlerini görür. Uygulama beş sekmeden oluşur: **Sensör · Üretici · Hava · Analiz · Grafik**.
 
 <p align="center">
-  <img src="docs/images/mobil_uygulama.jpg" width="24%" alt="Mobil uygulama - sera içi sensör verileri">
-  &nbsp;
-  <img src="docs/images/firebase_veritabani.jpg" width="66%" alt="Firebase veritabanı yapısı">
+  <img src="docs/img/app_sensor.jpg" width="24%" alt="Sensör verileri ekranı">
+  <img src="docs/img/app_uretici.jpg" width="24%" alt="Üretici verileri ekranı">
+  <img src="docs/img/app_analiz_sezonlar.jpg" width="24%" alt="Analiz - sezon listesi">
 </p>
-<p align="center"><sub>Mobil uygulamada sera içi sensör verileri (Sensör · Üretici · Hava · Analiz sekmeleri) · Firebase'de sensör bazında JSON veri yapısı</sub></p>
+<p align="center"><sub>Sensör verileri (EC/TDS metre, anemometre, sera içi modüller; filtrelenmiş rüzgâr hızı) · Üretici verileri (N-P-K, gübre, ilaç, dönemsel faaliyet, sulama ve hasat kaydı) · Sezon listesi</sub></p>
+
+<p align="center">
+  <img src="docs/img/app_sezon_detay.jpg" width="24%" alt="Sezon detayı ve çiçeklenme tarihleri">
+  <img src="docs/img/app_hasat_tahmin.jpg" width="24%" alt="Hasat tahmin tabloları">
+  <img src="docs/img/app_grafik.jpg" width="24%" alt="Sezon grafikleri">
+</p>
+<p align="center"><sub>Sezon detayı ve çiçeklenme tarihleri · Hasat tahmin tablosu (hasat no, tarih, gün, toplam) · Sezon grafiği ve hasat tarihleri</sub></p>
+
+<p align="center">
+  <img src="docs/img/app_grafik_yatay.jpg" width="90%" alt="Sezon grafiği ve hasat tarihleri">
+</p>
+<p align="center"><sub>Sezon grafiği (yatay görünüm); kırmızı kesikli çizgiler hasat tarihlerini gösterir</sub></p>
+
+- **Sensör:** Tüm modüllerin canlı verileri ve son güncelleme zamanı; her modülün aktif/pasif durumu.
+- **Üretici:** N-P-K değerleri, gübre, ilaç–hastalık ve dönemsel faaliyet seçimi, sulama ve hasat kaydı, kaçıncı çiçek olduğu ve tarih–saat girişi. Bu kayıtlar modelin eğitim verisine eklenir.
+- **Analiz:** Sezon bazında kayıtlar (ör. 2020–21'den 2025–26'ya), sezon başlangıç–bitiş tarihleri, çiçeklenme tarihleri ve hasat tahmin tabloları.
+- **Grafik:** Sezon boyunca veriler ve işaretlenmiş hasat tarihleri; yakınlaştırılabilir zaman ekseni.
+
+## Sunucu ve masaüstü uygulama
 
 - **Firebase (Cloud Firestore):** JSON tabanlı hiyerarşik veri yapısı; her sensör modülü kendi düğümünde (ör. `sera_ic_sensor_1 → sıcaklık, nem, ışık`, `ec_tds_metre → ec, ppm, sıcaklık`) tutulur. Firebase Authentication ile kullanıcı bazlı erişim ve okuma/yazma kuralları uygulanır.
 - **Olay güdümlü (event-driven) mimari:** Veritabanındaki her değişiklik tüm istemcilere anında iletilir. Sensör verisi 5 s, mobil uygulama senkronizasyonu 1 s periyotla çalışır; her paket zaman damgalıdır.
-- **Mobil uygulama:** Anlık sensör verileri, üretici kayıt girişi, hava durumu ve analiz ekranları.
 - **Masaüstü uygulama (PyQt):** Serada bir bilgisayar bulunduğunda ESP verilerini UART'tan okur, zaman damgalı JSON paketlerine çevirir ve `QTimer` ile 5 s'de bir sunucuya iletir.
 - Geçmiş veriler **CSV** olarak dışa aktarılıp model eğitimine eklenir.
 
@@ -81,7 +101,7 @@ Sahadaki sensör modülleri ölçümlerini ESP-NOW ile ana alıcıya iletir; al�
 ```
 
 <p align="center">
-  <img src="docs/images/veri_seti_normalizasyon.png" width="100%" alt="Ham ve normalize edilmiş veri seti örneği">
+  <img src="docs/img/veri_seti_normalizasyon.png" width="100%" alt="Ham ve normalize edilmiş veri seti örneği">
 </p>
 <p align="center"><sub>Veri seti hazırlığı: ham hava durumu değişkenleri (solda) ve min–maks normalize edilmiş hâlleri (sağda)</sub></p>
 
@@ -98,21 +118,22 @@ Sahadaki sensör modülleri ölçümlerini ESP-NOW ile ana alıcıya iletir; al�
 İki tip özel devre kartı tasarlandı: sera içi modül ve anemometrede ortak kullanılan **sensör kartı** ile **EC/TDS kartı**. Kartlarda güç giriş/çıkış portları, sensör konnektörleri ve ekran yuvaları bulunur; pasif bileşen yerleşimi elektriksel gürültüyü azaltacak ve kartı kompakt tutacak şekilde optimize edildi.
 
 <p align="center">
-  <img src="docs/images/sema_sensor_karti.png" width="70%" alt="Sensör kartı şematiği">
+  <img src="docs/img/sema_sensor_karti.png" width="70%" alt="Sensör kartı şematiği">
 </p>
 <p align="center">
-  <img src="docs/images/pcb_sensor_3b.jpg" width="32%" alt="Sensör kartı 3B görünüm">
-  <img src="docs/images/pcb_sensor_yerlesim.png" width="31%" alt="Sensör kartı PCB yerleşimi">
-  <img src="docs/images/pcb_ec_metre_yerlesim.png" width="23%" alt="EC/TDS kartı PCB yerleşimi">
+  <img src="docs/img/pcb_sensor_3b.jpg" width="25%" alt="Sensör kartı 3B görünüm">
+  <img src="docs/img/pcb_sensor_yerlesim.png" width="24%" alt="Sensör kartı PCB yerleşimi">
+  <img src="docs/img/pcb_ec_metre.png" width="20%" alt="EC/TDS kartı 3B görünüm">
+  <img src="docs/img/pcb_ec_metre_yerlesim.png" width="20%" alt="EC/TDS kartı PCB yerleşimi">
 </p>
-<p align="center"><sub>Sensör kartı şematiği · sensör kartı 3B ve PCB yerleşimi · EC/TDS kartı PCB yerleşimi</sub></p>
+<p align="center"><sub>Sensör kartı şematiği · sensör kartı 3B görünüm ve PCB yerleşimi · EC/TDS kartı 3B görünüm ve PCB yerleşimi</sub></p>
 
 **Muhafazalar:** Sera koşulları (UV, yazın yüzeyde 70 °C'ye varan sıcaklık, ilaçlama ve sulamadan gelen su, toz) için **ASA** filamentten üretildi. EC metre gövdesi suya batırılsa bile çalışacak şekilde sızdırmaz tasarlandı.
 
 <p align="center">
-  <img src="docs/images/kutu_sera_ic_cad.jpg" width="34%" alt="Sera içi sensör kutusu CAD">
-  <img src="docs/images/kutu_ec_metre_cad.jpg" width="28%" alt="EC metre kutusu CAD">
-  <img src="docs/images/anemometre_cad.jpg" width="30%" alt="Anemometre CAD">
+  <img src="docs/img/kutu_sera_ic_cad.jpg" width="34%" alt="Sera içi sensör kutusu CAD">
+  <img src="docs/img/kutu_ec_metre_cad.jpg" width="28%" alt="EC metre kutusu CAD">
+  <img src="docs/img/anemometre_cad.jpg" width="30%" alt="Anemometre CAD">
 </p>
 <p align="center"><sub>Sera içi sensör kutusu · EC metre gövdesi · anemometre (CAD)</sub></p>
 
