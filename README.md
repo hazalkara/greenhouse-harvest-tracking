@@ -101,11 +101,12 @@ Sahadaki sensör modülleri ölçümlerini ESP-NOW ile ana alıcıya iletir; al�
   <img src="docs/images/sema_sensor_karti.png" width="70%" alt="Sensör kartı şematiği">
 </p>
 <p align="center">
-  <img src="docs/images/pcb_sensor_3b.jpg" width="32%" alt="Sensör kartı 3B görünüm">
-  <img src="docs/images/pcb_sensor_yerlesim.png" width="31%" alt="Sensör kartı PCB yerleşimi">
-  <img src="docs/images/pcb_ec_metre_yerlesim.png" width="23%" alt="EC/TDS kartı PCB yerleşimi">
+  <img src="docs/images/pcb_sensor_3b.jpg" width="25%" alt="Sensör kartı 3B görünüm">
+  <img src="docs/images/pcb_sensor_yerlesim.png" width="24%" alt="Sensör kartı PCB yerleşimi">
+  <img src="docs/images/pcb_ec_metre.png" width="20%" alt="EC/TDS kartı 3B görünüm">
+  <img src="docs/images/pcb_ec_metre_yerlesim.png" width="20%" alt="EC/TDS kartı PCB yerleşimi">
 </p>
-<p align="center"><sub>Sensör kartı şematiği · sensör kartı 3B ve PCB yerleşimi · EC/TDS kartı PCB yerleşimi</sub></p>
+<p align="center"><sub>Sensör kartı şematiği · sensör kartı 3B görünüm ve PCB yerleşimi · EC/TDS kartı 3B görünüm ve PCB yerleşimi</sub></p>
 
 **Muhafazalar:** Sera koşulları (UV, yazın yüzeyde 70 °C'ye varan sıcaklık, ilaçlama ve sulamadan gelen su, toz) için **ASA** filamentten üretildi. EC metre gövdesi suya batırılsa bile çalışacak şekilde sızdırmaz tasarlandı.
 
