@@ -54,11 +54,9 @@ Sahadaki sensör modülleri ölçümlerini ESP-NOW ile ana alıcıya iletir; al�
 ## Sunucu, mobil ve masaüstü uygulama
 
 <p align="center">
-  <img src="docs/images/mobil_uygulama.jpg" width="24%" alt="Mobil uygulama - sera içi sensör verileri">
-  &nbsp;
-  <img src="docs/images/firebase_veritabani.jpg" width="66%" alt="Firebase veritabanı yapısı">
+  <img src="docs/images/mobil_uygulama.jpg" width="38%" alt="Mobil uygulama - sera içi sensör verileri">
 </p>
-<p align="center"><sub>Mobil uygulamada sera içi sensör verileri (Sensör · Üretici · Hava · Analiz sekmeleri) · Firebase'de sensör bazında JSON veri yapısı</sub></p>
+<p align="center"><sub>Mobil uygulamada sera içi sensör verileri (Sensör · Üretici · Hava · Analiz · Profil sekmeleri)</sub></p>
 
 - **Firebase (Cloud Firestore):** JSON tabanlı hiyerarşik veri yapısı; her sensör modülü kendi düğümünde (ör. `sera_ic_sensor_1 → sıcaklık, nem, ışık`, `ec_tds_metre → ec, ppm, sıcaklık`) tutulur. Firebase Authentication ile kullanıcı bazlı erişim ve okuma/yazma kuralları uygulanır.
 - **Olay güdümlü (event-driven) mimari:** Veritabanındaki her değişiklik tüm istemcilere anında iletilir. Sensör verisi 5 s, mobil uygulama senkronizasyonu 1 s periyotla çalışır; her paket zaman damgalıdır.
