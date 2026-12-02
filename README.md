@@ -54,9 +54,11 @@ Sahadaki sensör modülleri ölçümlerini ESP-NOW ile ana alıcıya iletir; al�
 ## Sunucu, mobil ve masaüstü uygulama
 
 <p align="center">
-  <img src="docs/images/mobil_uygulama.jpg" width="38%" alt="Mobil uygulama - sera içi sensör verileri">
+  <img src="docs/images/mobil_uygulama.jpg" width="24%" alt="Mobil uygulama - sera içi sensör verileri">
+  &nbsp;
+  <img src="docs/images/firebase_veritabani.jpg" width="66%" alt="Firebase veritabanı yapısı">
 </p>
-<p align="center"><sub>Mobil uygulamada sera içi sensör verileri (Sensör · Üretici · Hava · Analiz · Profil sekmeleri)</sub></p>
+<p align="center"><sub>Mobil uygulamada sera içi sensör verileri (Sensör · Üretici · Hava · Analiz sekmeleri) · Firebase'de sensör bazında JSON veri yapısı</sub></p>
 
 - **Firebase (Cloud Firestore):** JSON tabanlı hiyerarşik veri yapısı; her sensör modülü kendi düğümünde (ör. `sera_ic_sensor_1 → sıcaklık, nem, ışık`, `ec_tds_metre → ec, ppm, sıcaklık`) tutulur. Firebase Authentication ile kullanıcı bazlı erişim ve okuma/yazma kuralları uygulanır.
 - **Olay güdümlü (event-driven) mimari:** Veritabanındaki her değişiklik tüm istemcilere anında iletilir. Sensör verisi 5 s, mobil uygulama senkronizasyonu 1 s periyotla çalışır; her paket zaman damgalıdır.
@@ -99,12 +101,11 @@ Sahadaki sensör modülleri ölçümlerini ESP-NOW ile ana alıcıya iletir; al�
   <img src="docs/images/sema_sensor_karti.png" width="70%" alt="Sensör kartı şematiği">
 </p>
 <p align="center">
-  <img src="docs/images/pcb_sensor_3b.jpg" width="25%" alt="Sensör kartı 3B görünüm">
-  <img src="docs/images/pcb_sensor_yerlesim.png" width="24%" alt="Sensör kartı PCB yerleşimi">
-  <img src="docs/images/pcb_ec_metre.png" width="20%" alt="EC/TDS kartı 3B görünüm">
-  <img src="docs/images/pcb_ec_metre_yerlesim.png" width="20%" alt="EC/TDS kartı PCB yerleşimi">
+  <img src="docs/images/pcb_sensor_3b.jpg" width="32%" alt="Sensör kartı 3B görünüm">
+  <img src="docs/images/pcb_sensor_yerlesim.png" width="31%" alt="Sensör kartı PCB yerleşimi">
+  <img src="docs/images/pcb_ec_metre_yerlesim.png" width="23%" alt="EC/TDS kartı PCB yerleşimi">
 </p>
-<p align="center"><sub>Sensör kartı şematiği · sensör kartı 3B görünüm ve PCB yerleşimi · EC/TDS kartı 3B görünüm ve PCB yerleşimi</sub></p>
+<p align="center"><sub>Sensör kartı şematiği · sensör kartı 3B ve PCB yerleşimi · EC/TDS kartı PCB yerleşimi</sub></p>
 
 **Muhafazalar:** Sera koşulları (UV, yazın yüzeyde 70 °C'ye varan sıcaklık, ilaçlama ve sulamadan gelen su, toz) için **ASA** filamentten üretildi. EC metre gövdesi suya batırılsa bile çalışacak şekilde sızdırmaz tasarlandı.
 
