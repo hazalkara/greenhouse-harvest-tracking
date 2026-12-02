@@ -9,40 +9,112 @@ Sera içi ve dışı çevresel verileri kablosuz sensör modülleriyle toplayan,
 </p>
 <p align="center"><sub>Sahada çalışan prototipler: sera içi sensör modülü ve mobil uygulama · EC/TDS metre · anemometre</sub></p>
 
-## Sistem
+| | |
+|---|---|
+| **Tahmin doğruluğu** | Hasat dönemi ±3 gün |
+| **Sensör modülleri** | Sera içi iklim · anemometre (dış ortam) · EC/TDS metre |
+| **Haberleşme** | ESP-NOW, açık alanda 500–700 m kapsama |
+| **Güç tüketimi** | Aktif ~160 mA → derin uykuda ~10 µA |
+| **Veri akışı** | Sensör → sunucu 5 s, sunucu → mobil uygulama 1 s |
+| **Yazılım** | ESP32 (C/C++), Python (scikit-learn, PyQt), Firebase, mobil uygulama |
 
+## Sistem mimarisi
+
+<p align="center">
+  <img src="docs/images/sistem_akisi.png" width="100%" alt="Genel sistem akışı">
+</p>
+
+Sahadaki sensör modülleri ölçümlerini ESP-NOW ile ana alıcıya iletir; alıcı verileri sıralayıp JSON paketleri hâlinde Firebase bulut veritabanına gönderir. Üretici, mobil uygulama üzerinden sensör verilerini anlık izler ve üretim kayıtlarını (gübreleme, sulama, ilaçlama vb.) girer. Bu kayıtlar hava durumu verileriyle birleştirilerek hasat tahmin modelinin eğitiminde kullanılır; modelin tahmini yine mobil uygulamada gösterilir.
+
+## Sensör modülleri ve gömülü sistem
+
+| Modül | Sensörler | Öne çıkanlar |
+|---|---|---|
+| **Sera içi sensör modülü** | DHT21 (sıcaklık, nem), LDR (ışık) | Ölçümü bozmayacak, direkt rüzgâr almayacak yerleşim |
+| **Anemometre** | Optik enkoder (rüzgâr hızı), DHT21, LDR | 4 kanatlı yapı, düşük rüzgârda da dönen doğrudan enkoder bağlantısı; dış ortam iklimi |
+| **EC/TDS metre** | EC probu (JST-XH), sıcaklık sensörü | Sıcaklık kompanzasyonlu dinamik ölçüm, yerel OLED ekran, suya dayanıklı gövde |
+
+- **Platform:** Başlangıçta Arduino + ESP8266 olarak planlanan tüm modüller; performans, entegrasyon ve maliyet nedeniyle **ESP32**'ye taşındı. Çift çekirdek ve dahili Wi-Fi/Bluetooth sayesinde ölçüm ve haberleşme tek mikrodenetleyicide çözüldü.
+- **Filtreleme ve kalibrasyon:** Ham verilere **Gaussian alçak geçiren filtre** (yüksek frekanslı gürültü) ve **medyan filtre** (anlık sıçramalar) uygulanır; sensörler saha koşullarına göre kalibre edilir.
+- **Kesme tabanlı yazılım:** UART üzerinden sensör okuma ve Wi-Fi ile sunucuya gönderim ayrı kesmelerle yürütülür; görevler birbirini bloklamaz.
+- **Enerji:** Ölçüm sonrası **derin uyku**, RTC ile periyodik uyanma: tüketim ~160 mA'den ~10 µA'e iner.
+
+<p align="center">
+  <img src="docs/images/prototip_montaj.jpg" width="40%" alt="Anemometre ve sensör kutularının montajı">
+</p>
+
+## Haberleşme
+
+- **Protokol seçimi:** ESP-NOW, LoRa, XBee ve klasik Wi-Fi karşılaştırıldı. LoRa ve XBee ek donanım ve maliyet gerektirdiği için, ESP-NOW ise mikrodenetleyici ile haberleşmeyi aynı ESP32'de çözdüğü ve sürekli bağlantı gerektirmediği için seçildi.
+- **Topoloji:** Birden çok bağımsız gönderici → tek ana alıcı. Alıcı gelen paketleri **FIFO** sırasıyla işler; aynı anda gelen paketler doğru çözümlenir. Bir cihaz kapanıp açılsa bile yeniden eşleşme gerekmeden iletim sürer; modül eklemek/çıkarmak kolaydır.
+- **Veri bütünlüğü:** UART üzerinde **harf tabanlı özel kontrol yöntemi** ile paket sırası ve bütünlüğü korunur.
+- **Menzil:** u.FL → SMA adaptör ve 3 dBi dipol antenle açık alanda **500–700 m**.
+- İlk prototipte kullanılan ThingSpeak IoT platformu, özel sunucu altyapısına geçilince devreden çıkarıldı.
+
+## Sunucu, mobil ve masaüstü uygulama
+
+<p align="center">
+  <img src="docs/images/mobil_uygulama.jpg" width="24%" alt="Mobil uygulama - sera içi sensör verileri">
+  &nbsp;
+  <img src="docs/images/firebase_veritabani.jpg" width="66%" alt="Firebase veritabanı yapısı">
+</p>
+<p align="center"><sub>Mobil uygulamada sera içi sensör verileri (Sensör · Üretici · Hava · Analiz sekmeleri) · Firebase'de sensör bazında JSON veri yapısı</sub></p>
+
+- **Firebase (Cloud Firestore):** JSON tabanlı hiyerarşik veri yapısı; her sensör modülü kendi düğümünde (ör. `sera_ic_sensor_1 → sıcaklık, nem, ışık`, `ec_tds_metre → ec, ppm, sıcaklık`) tutulur. Firebase Authentication ile kullanıcı bazlı erişim ve okuma/yazma kuralları uygulanır.
+- **Olay güdümlü (event-driven) mimari:** Veritabanındaki her değişiklik tüm istemcilere anında iletilir. Sensör verisi 5 s, mobil uygulama senkronizasyonu 1 s periyotla çalışır; her paket zaman damgalıdır.
+- **Mobil uygulama:** Anlık sensör verileri, üretici kayıt girişi, hava durumu ve analiz ekranları.
+- **Masaüstü uygulama (PyQt):** Serada bir bilgisayar bulunduğunda ESP verilerini UART'tan okur, zaman damgalı JSON paketlerine çevirir ve `QTimer` ile 5 s'de bir sunucuya iletir.
+- Geçmiş veriler **CSV** olarak dışa aktarılıp model eğitimine eklenir.
+
+## Veri hazırlama ve analiz
+
+**Veri kaynakları:** Hava durumu (sıcaklık, nem, rüzgâr hızı, toprak sıcaklığı, güneşlenme süresi) ve sera içi üretim kayıtları (gübreleme, sulama, ilaçlama, gölge tozu kullanımı, arı salımı vb.).
+
+1. **Çiçek–hasat döngüleri:** Her sezon için çiçeklenme ve hasat takvimleri çıkarıldı. Sezonlar arasında döngü sayısı ve süreleri farklı olduğundan sabit bir formül yerine sezona göre dinamik hesaplama gerekti.
+2. **Otomasyon:** Veri hacmi büyüdükçe Excel'de elle yapılan hesaplamalar yavaşlayıp hataya açık hâle geldi. Bunun için Excel tablolarına doğrudan uygulanabilen formülleri **Python ile otomatik üreten** bir araç geliştirildi.
+3. **Eksik veriler:** Dağılımın çarpıklığına (skewness) göre doldurularak; simetrik dağılımlarda ortalama, çarpık dağılımlarda medyan.
+4. **Korelasyon analizi (IBM SPSS):** Örneğin sıcaklık ile güneşlenme genel olarak güçlü pozitif korelasyon gösterse de güneşli ama serin günler de bulunduğundan, yüksek korelasyonlu değişkenler atılmadı; doğrusal olmayan ve ters yönlü ilişkileri de yansıtacak biçimde düzenlendi.
+5. **Normalizasyon ve büyüme faktörü:** Değişkenler min–maks ile $`[0, 1]`$ aralığına ölçeklendi ve ağırlıklı toplamla bir **büyüme faktörü puanı** hesaplandı:
+
+```math
+\hat{x}_{i,t} = \frac{x_{i,t} - \min_t x_i}{\max_t x_i - \min_t x_i}, \qquad\qquad G_t = \sum_i w_i\, \hat{x}_{i,t}
 ```
-Sensör modülleri (ESP32) ──ESP-NOW──► Ana alıcı (ESP32) ──► Firebase bulut ──► Mobil / masaüstü uygulama
-  sıcaklık, nem, ışık,                  FIFO sıralama,         gerçek zamanlı        anlık izleme,
-  rüzgâr hızı, EC/TDS                    JSON paketleme         veritabanı            hasat tahmini
-```
 
-**Gömülü sistem ve sensörler**
-- Üç modül: sera içi sıcaklık–nem–ışık (DHT21, LDR), anemometre (optik enkoder + dış ortam sıcaklık–nem–ışık) ve sıcaklık kompanzasyonlu **EC/TDS metre** (yerel OLED ekranlı).
-- Ham ölçümler **Gaussian alçak geçiren** ve **medyan filtrelerle** temizlenir; sensörler saha koşullarına göre kalibre edilir.
-- Tüm modüller ESP32'ye taşınmış, kesme (interrupt) tabanlı yazılımla ölçüm ve haberleşme birbirini bloklamadan çalışır.
-- **Derin uyku** stratejisiyle tüketim aktif durumdaki ~160 mA'den uykuda ~10 µA'e düşürülmüştür.
+<p align="center">
+  <img src="docs/images/veri_seti_normalizasyon.png" width="100%" alt="Ham ve normalize edilmiş veri seti örneği">
+</p>
+<p align="center"><sub>Veri seti hazırlığı: ham hava durumu değişkenleri (solda) ve min–maks normalize edilmiş hâlleri (sağda)</sub></p>
 
-**Haberleşme ve sunucu**
-- Çoklu göndericiden tek alıcıya **ESP-NOW**; harici antenle açık alanda **500–700 m** kapsama. Alıcı kapansa bile yeniden eşleşme gerektirmeden iletim sürer.
-- Paket sırası ve bütünlüğü için UART üzerinde harf tabanlı özel kontrol yöntemi.
-- **Firebase** üzerinde JSON tabanlı, olay güdümlü (event-driven) gerçek zamanlı veritabanı; sensör verisi 5 s periyotla iletilir. Kimlik doğrulama ve kullanıcı bazlı erişim kuralları uygulanır. PyQt masaüstü uygulaması ve mobil uygulama ile izleme; model eğitimi için CSV dışa aktarım.
+## Hasat tahmin modeli
 
-**Veri ve yapay zekâ**
-- Hava durumu verileri ile üretim kayıtları (gübreleme, sulama, ilaçlama, gölge tozu, arı salımı vb.) birleştirilerek her sezonun çiçek–hasat döngüleri çıkarılmış; parametrelerin etkisi ağırlıklı bir **büyüme faktörü puanıyla** sayısallaştırılmıştır.
-- Eksik veriler dağılımın çarpıklığına göre ortalama veya medyanla doldurulmuş, min–maks normalizasyon uygulanmıştır. Veri hazırlama, Python ile formül üreten bir araçla otomatikleştirilmiştir.
-- Doğrusal, polinomsal ve lojistik regresyon (L1/L2 düzenlileştirme) **k-katlı çapraz doğrulama** ile karşılaştırılmış; R², MSE, MAE ve ANOVA ile değerlendirilmiştir.
-- **Sonuç:** Hasat dönemini **±3 gün** doğrulukla tahmin eden model; çıktısı cihazlarda anlık çalışan bir fonksiyona dönüştürülmüş ve yeni verilerle düzenli olarak yeniden eğitilmektedir.
+- **Modeller:** Doğrusal, polinomsal ve lojistik regresyon; farklı hiperparametrelerle (L1/L2 düzenlileştirme, polinom derecesi) aşırı öğrenmeyi önleyecek şekilde karşılaştırıldı.
+- **Doğrulama:** **k-katlı çapraz doğrulama** ve eğitim/test ayrımı; R², çoklu R, MSE, MAE ve ANOVA ile değerlendirme.
+- **Araçlar:** scikit-learn (`LinearRegression`, `PolynomialFeatures`, `LogisticRegression`, `cross_val_score`, `r2_score` …); eğitim CPU ve GPU'da çalışabilecek şekilde tasarlandı.
+- **Dağıtım:** Eğitilen model matematiksel bir fonksiyona dönüştürülerek cihazlarda güncel verilerle anlık tahmin yapılır; yeni verilerle periyodik olarak yeniden eğitilip güncellenir.
+- **Sonuç:** Hasat dönemi **±3 gün** doğrulukla tahmin edilmektedir.
 
 ## Donanım tasarımı
 
-Modüller için iki özel devre kartı (ortak sensör kartı ve EC/TDS kartı) ile sera koşullarına (UV, 70 °C'ye varan yüzey sıcaklığı, su ve toz) dayanıklı ASA muhafazalar tasarlanmıştır.
+İki tip özel devre kartı tasarlandı: sera içi modül ve anemometrede ortak kullanılan **sensör kartı** ile **EC/TDS kartı**. Kartlarda güç giriş/çıkış portları, sensör konnektörleri ve ekran yuvaları bulunur; pasif bileşen yerleşimi elektriksel gürültüyü azaltacak ve kartı kompakt tutacak şekilde optimize edildi.
 
 <p align="center">
-  <img src="docs/images/pcb_sensor_3b.jpg" width="31%" alt="Ortak sensör kartı 3B görünüm">
-  <img src="docs/images/pcb_ec_metre.png" width="22%" alt="EC/TDS metre kartı">
-  <img src="docs/images/anemometre_cad.jpg" width="31%" alt="Anemometre CAD modeli">
+  <img src="docs/images/sema_sensor_karti.png" width="70%" alt="Sensör kartı şematiği">
 </p>
+<p align="center">
+  <img src="docs/images/pcb_sensor_3b.jpg" width="32%" alt="Sensör kartı 3B görünüm">
+  <img src="docs/images/pcb_sensor_yerlesim.png" width="31%" alt="Sensör kartı PCB yerleşimi">
+  <img src="docs/images/pcb_ec_metre_yerlesim.png" width="23%" alt="EC/TDS kartı PCB yerleşimi">
+</p>
+<p align="center"><sub>Sensör kartı şematiği · sensör kartı 3B ve PCB yerleşimi · EC/TDS kartı PCB yerleşimi</sub></p>
+
+**Muhafazalar:** Sera koşulları (UV, yazın yüzeyde 70 °C'ye varan sıcaklık, ilaçlama ve sulamadan gelen su, toz) için **ASA** filamentten üretildi. EC metre gövdesi suya batırılsa bile çalışacak şekilde sızdırmaz tasarlandı.
+
+<p align="center">
+  <img src="docs/images/kutu_sera_ic_cad.jpg" width="34%" alt="Sera içi sensör kutusu CAD">
+  <img src="docs/images/kutu_ec_metre_cad.jpg" width="28%" alt="EC metre kutusu CAD">
+  <img src="docs/images/anemometre_cad.jpg" width="30%" alt="Anemometre CAD">
+</p>
+<p align="center"><sub>Sera içi sensör kutusu · EC metre gövdesi · anemometre (CAD)</sub></p>
 
 > Kaynak kodlar ticari proje kapsamında olduğu için bu depoda paylaşılmamaktadır.
 
